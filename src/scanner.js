@@ -1,3 +1,4 @@
+const aiHulud = require("./ai-hulud");
 const fs = require("fs");
 const raiden = require("./raiden");
 const agentFramework = require("./agent-framework");
@@ -38,7 +39,7 @@ const LANGFLOW_PYTHON_REPL_FIXED = "1.9.4";
 const LIVEWIRE_AFFECTED_MIN = "3.0.0";
 const LIVEWIRE_FIXED = "3.6.4";
 const RECOVERY_GUIDANCE_URL = "https://github.com/Dragon-Lady/HereWeGoAgain-incident-scanner/blob/main/docs/recovery-playbook.md";
-const COVERAGE_FINDING_TYPES = new Set(["october23-coverage-incomplete", "tensorlake-coverage-incomplete", "advisory-data-fallback", "target-unreadable", "directory-unreadable", "read-error", "parse-error", "large-lockfile-skipped"]);
+const COVERAGE_FINDING_TYPES = new Set(["ai-hulud-incomplete", "october23-coverage-incomplete", "tensorlake-coverage-incomplete", "advisory-data-fallback", "target-unreadable", "directory-unreadable", "read-error", "parse-error", "large-lockfile-skipped"]);
 const TOKEN_MONITOR_MARKER = ["gh-token", "monitor"].join("-");
 const WPP_PACKAGES = new Set(["@wppconnect-team/wppconnect", "@wppconnect/server"]);
 const WPP_GUIDANCE = "WPPConnect: do not import the package or start the server. The reported payload runs on import/start, so --ignore-scripts does not prevent it. Preserve evidence and seek incident-response help; a metadata match does not prove execution or theft. Follow any separately detected sequence-sensitive persistence guidance first. If it ran, contain the environment and revoke exposed credentials and WhatsApp sessions from a trusted device. No wiper behavior is inferred from this package match.";
@@ -127,9 +128,14 @@ function scanTarget(targetPath, options = {}) {
     findings.push(finding("medium", "advisory-data-fallback", root, warning));
   }
 
+  if (options.checkHost === true) findings.push(...aiHulud.inspectHost());
+
   walk(root, (filePath, dirent) => {
     seen.files += 1;
     const base = dirent.name;
+    const campaign = aiHulud.inspectFile(filePath, root);
+    findings.push(...campaign);
+    if (campaign.some(item => item.type === "ai-hulud-incomplete")) return;
     findings.push(...tensorlake.inspectFile(filePath));
     findings.push(...october23.inspectFile(filePath, { root }));
 
@@ -247,7 +253,8 @@ function scanTarget(targetPath, options = {}) {
 function walk(root, onFile, findings) {
   let rootStat;
   try {
-    rootStat = fs.statSync(root);
+    rootStat = fs.lstatSync(root);
+    if (rootStat.isSymbolicLink()) return findings.push(aiHulud.incomplete(root));
   } catch (error) {
     findings.push(finding("medium", "target-unreadable", root, "Scan target does not exist or could not be read; no clean conclusion is possible."));
     return;
@@ -271,7 +278,10 @@ function walk(root, onFile, findings) {
 
     for (const entry of entries) {
       const fullPath = path.join(current, entry.name);
-      if (entry.isDirectory()) {
+      if (entry.isSymbolicLink() && (aiHulud.candidate(fullPath.replace(/\\/g, "/")) ||
+          [".github", "workflows", ".claude", ".gemini", ".cursor", "rules", ".vscode"].includes(entry.name))) {
+        findings.push(aiHulud.incomplete(fullPath));
+      } else if (entry.isDirectory()) {
         if (SKIP_DIRS.has(entry.name)) continue;
         stack.push(fullPath);
       } else if (entry.isFile()) {
@@ -859,33 +869,6 @@ function scanToolConfigFile(filePath, advisory, findings) {
   }
 
   scanIndicatorStrings(filePath, text, advisory, findings, "Tool config");
-  scanMiasmaAgentConfigShape(filePath, text, findings);
-}
-
-function scanMiasmaAgentConfigShape(filePath, text, findings) {
-  if (!/node\s+\.github\/setup\.js/i.test(text)) return;
-
-  const normalized = filePath.replace(/\\/g, "/");
-  const isAgentSessionHook =
-    normalized.includes("/.claude/") ||
-    normalized.includes("/.gemini/") ||
-    /SessionStart/i.test(text);
-  const isCursorRule =
-    normalized.includes("/.cursor/rules/") ||
-    /alwaysApply\s*:\s*true/i.test(text);
-  const isVsCodeFolderOpen =
-    normalized.includes("/.vscode/") ||
-    /runOn"\s*:\s*"folderOpen/i.test(text) ||
-    /runOn\s*:\s*folderOpen/i.test(text);
-
-  if (isAgentSessionHook || isCursorRule || isVsCodeFolderOpen) {
-    findings.push(finding(
-      "critical",
-      "miasma-agent-config-trigger",
-      filePath,
-      "Tool config auto-runs node .github/setup.js through an AI-agent or editor trigger; this matches the reported Miasma source-repo persistence pattern."
-    ));
-  }
 }
 
 function scanWorkflowFile(filePath, advisory, findings) {
@@ -1368,15 +1351,16 @@ function safeRemovalGuidance(findings) {
     /(?:pgsql|kitty)-monitor|pgmonitor\.py/.test(`${item.indicator || ""}\n${path.basename(item.path || "")}`.toLowerCase())
   );
   const hasWpp = findings.some(isWppFinding);
+  const hasCampaign = findings.some(item => item.type.startsWith("ai-hulud-") && item.severity !== "medium");
   const hasAgentFramework = findings.some(item => item.type.startsWith("agent-framework-"));
 
   return {
-    required: hasPersistence || incidentGuidance.required || hasWpp || hasAgentFramework,
+    required: hasCampaign || hasPersistence || incidentGuidance.required || hasWpp || hasAgentFramework,
     activation: "not-assessed",
     sequenceSensitive: hasSequenceSensitivePersistence,
     firstAction: hasSequenceSensitivePersistence
       ? "Pause and contact incident response. Do not revoke or rotate credentials from any device until the suspected monitor has been safely assessed and disarmed in the documented order."
-      : hasPersistence
+      : hasCampaign ? aiHulud.guidance : hasPersistence
         ? "Pause and review the persistence finding with incident response before changing or removing files, services, or credentials."
         : incidentGuidance.required ? incidentGuidance.firstAction : hasWpp ? WPP_GUIDANCE : hasAgentFramework ? agentFramework.guidance : "Review findings before making changes. This scanner does not remove, quarantine, disable, or modify anything.",
     instructionDestination: RECOVERY_GUIDANCE_URL,

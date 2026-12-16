@@ -1,5 +1,14 @@
 # Here We Go Again Incident Scanner
 
+## AI-Hulud review
+
+The default read-only scan checks the selected project. Add
+`--check-host` to check local cache directory metadata and the presence
+of the runtime environment variable. Values stay private. The scanner
+does not run the project or change credentials.
+
+See [detection limits and response guidance](docs/advisory.md#ai-hulud).
+
 November 24: the default scan checks npm manifests and lockfiles for the exact
 `raiden-baileys` package. OpenSSF reports silent WhatsApp newsletter subscriptions
 on connection. See the [package advisory](https://osv.dev/vulnerability/MAL-2026-19108).

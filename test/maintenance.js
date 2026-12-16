@@ -10,9 +10,9 @@ const tempHelper = path.join(__dirname, "helpers", "temp.js");
 const manifestGitRule = "workflow.npm_v12_git_dependency";
 // Re-review all package hits before refreshing this baseline; remove the exception
 // if any hit is an executable Git fetch or a dependency rather than project metadata.
-// November 24: re-reviewed the version bump and local raiden test. Supported
+// Reviewed the 0.1.9 version and local AI-Hulud test addition. Supported
 // Node patch floors remain unchanged; URLs are project metadata.
-const reviewedManifestDigest = "78e4dd040510efa1775bc986eafc86c5d73bebd475bea9e0010268d76cfa4c1f";
+const reviewedManifestDigest = "b72dee718da53a4918ac1b5dfcf79d7b15e1947f539cdeea837e5b95e2e5684d";
 
 function assertMetadataExceptionSafe(manifest, policy) {
   const allowed = policy.split(/\r?\n/).some((line) => {

@@ -19,6 +19,21 @@
   ],
   "rules": [
     {
+      "id": "ai-hulud-review",
+      "title": "Review AI-Hulud repository or host indicators",
+      "riskClass": "ordered-manual",
+      "appliesTo": {
+        "types": ["ai-hulud-action", "ai-hulud-blob", "ai-hulud-script", "ai-hulud-host", "ai-hulud-cache", "ai-hulud-runtime"]
+      },
+      "warning": ["A reference or file alone cannot establish execution."],
+      "steps": [
+        "Preserve evidence. Review repository and workflow history from a trusted environment.",
+        "If execution was possible, contain the device and assess token monitoring with incident response before credential changes."
+      ],
+      "doNotDo": ["Do not run the project to confirm a finding."],
+      "evidence": {"sources": ["https://www.air.security/blog-posts/ai-hulud"]}
+    },
+    {
       "id": "agent-framework-startup-hook-response",
       "title": "Review exposure to the agent-framework PyPI startup hook",
       "riskClass": "ordered-manual",

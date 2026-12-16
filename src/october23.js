@@ -49,13 +49,13 @@ function finding(file, severity, type, message, source) {
 function incomplete(file) {
   return finding(file, "medium", "october23-coverage-incomplete", "October 23 candidate inspection was incomplete (unreadable, malformed, linked, changed, or over budget). Content and error details are withheld.", SOURCES.worm);
 }
-function readBytes(file, root) {
+function readBytes(file, root, maxBytes) {
   if (fs.lstatSync(file).isSymbolicLink()) throw Error("linked candidate");
   if (root && (!within(root, file) || (path.resolve(root) !== path.resolve(file) && !within(fs.realpathSync(root), fs.realpathSync(path.dirname(file)))))) throw Error("outside scope");
   const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
   try {
     const before = fs.fstatSync(fd);
-    const limit = NPM_FILES.has(path.basename(file)) ? 32 * 1024 * 1024 : 2 * 1024 * 1024;
+    const limit = maxBytes ?? (NPM_FILES.has(path.basename(file)) ? 32 * 1024 * 1024 : 2 * 1024 * 1024);
     if (!before.isFile() || before.size > limit) throw Error("budget");
     const buffer = Buffer.alloc(before.size); let offset = 0;
     while (offset < buffer.length) { const n = fs.readSync(fd, buffer, offset, buffer.length-offset, offset); if (!n) throw Error("changed"); offset += n; }
@@ -364,4 +364,4 @@ function discover(root, options={}) {
   if (discoveryIncomplete) findings.push(incomplete(root));
   return {files,findings};
 }
-module.exports={inspectFile,entryBudget,discover,safeRemovalGuidance,npmMatches,pythonMatch,SOURCES,ORDER};
+module.exports={readBytes,inspectFile,entryBudget,discover,safeRemovalGuidance,npmMatches,pythonMatch,SOURCES,ORDER};

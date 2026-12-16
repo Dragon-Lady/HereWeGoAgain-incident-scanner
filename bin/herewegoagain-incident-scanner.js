@@ -9,7 +9,7 @@ function main(argv) {
     return 0;
   }
 
-  const report = scanTarget(args.target);
+  const report = scanTarget(args.target, { checkHost: args.checkHost });
   const remediationPlan = buildRemediationPlan(report);
   if (remediationPlan?.hasDeadManSwitch) {
     report.safeRemovalGuidance.required = true;
@@ -37,6 +37,7 @@ function parseArgs(argv) {
   const args = {
     target: ".",
     json: false,
+    checkHost: false,
     remediationPlan: false,
     help: false
   };
@@ -45,6 +46,8 @@ function parseArgs(argv) {
     const arg = argv[index];
     if (arg === "--help" || arg === "-h") {
       args.help = true;
+    } else if (arg === "--check-host") {
+      args.checkHost = true;
     } else if (arg === "--json") {
       args.json = true;
     } else if (arg === "--remediation-plan") {
@@ -67,9 +70,10 @@ function printHelp() {
 Read-only exposure scanner for Shai-Hulud: Here We Go Again npm/PyPI/Composer indicators.
 
 Usage:
-  node bin/herewegoagain-incident-scanner.js [target] [--json] [--remediation-plan]
+  node bin/herewegoagain-incident-scanner.js [target] [--check-host] [--json] [--remediation-plan]
 
 Options:
+  --check-host        check local AI-Hulud cache and variable presence only
   --json              print JSON report to stdout
   --remediation-plan  print a step-by-step advisory cleanup plan built from the
                       findings; dead-man's-switch warnings print first. The plan
