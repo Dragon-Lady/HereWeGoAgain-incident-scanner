@@ -67,7 +67,9 @@ function trigger(p, text) {
   // Keep quoted strings intact while tolerating comments and trailing commas in editor settings.
   const json = text.replace(/"(?:\\.|[^"\\])*"|\/\/[^\r\n]*|\/\*[\s\S]*?\*\/|,(?=\s*[}\]])/g,
     token => token.startsWith('"') ? token : " ");
-  const data = JSON.parse(json);
+  // Strip trailing commas exposed by removing a following comment.
+  const data = JSON.parse(json.replace(/"(?:\\.|[^"\\])*"|,(?=\s*[}\]])/g,
+    token => token === "," ? " " : token));
   if (p.endsWith("/package.json")) {
     return Object.values(data?.scripts || {}).some(s => typeof s === "string" && runs(s));
   }

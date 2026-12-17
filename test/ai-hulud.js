@@ -118,3 +118,8 @@ test("a cache in the selected project is distinct from host evidence", () => {
   assert.ok(!report.findings.some(f => f.type === "ai-hulud-host"));
   assert.ok(!sample("package.json", {scripts:{test:"echo " + ref}}).findings.some(f => f.type === "ai-hulud-script"));
 });
+
+test("JSONC trailing commas may precede comments", () => {
+  const body = '{"tasks":[{"runOptions":{"runOn":"folderOpen"}, "command":"' + ref + '", // comment\n}, /* end */ ]}';
+  assert.ok(sample(".vscode/tasks.json", body).findings.some(f => f.type === "miasma-agent-config-trigger"));
+});
