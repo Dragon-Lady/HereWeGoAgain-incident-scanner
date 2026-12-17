@@ -123,3 +123,12 @@ test("JSONC trailing commas may precede comments", () => {
   const body = '{"tasks":[{"runOptions":{"runOn":"folderOpen"}, "command":"' + ref + '", // comment\n}, /* end */ ]}';
   assert.ok(sample(".vscode/tasks.json", body).findings.some(f => f.type === "miasma-agent-config-trigger"));
 });
+
+test("campaign read limit does not suppress independent manifest findings", () => {
+  const report = sample("package.json", {
+    dependencies: { "raiden-baileys": "1.0.0" },
+    padding: "x".repeat(10 * 1024 * 1024)
+  });
+  assert.ok(report.findings.some(f => f.type === "ai-hulud-incomplete"));
+  assert.ok(report.findings.some(f => f.type === "raiden-baileys-package"));
+});

@@ -135,7 +135,6 @@ function scanTarget(targetPath, options = {}) {
     const base = dirent.name;
     const campaign = aiHulud.inspectFile(filePath, root);
     findings.push(...campaign);
-    if (campaign.some(item => item.type === "ai-hulud-incomplete")) return;
     findings.push(...tensorlake.inspectFile(filePath));
     findings.push(...october23.inspectFile(filePath, { root }));
 
