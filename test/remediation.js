@@ -167,6 +167,7 @@ try {
 
 // Every rule references only finding types the scanner can emit, or uses markers.
 const KNOWN_FINDING_TYPES = new Set([
+  "ai-hulud-action", "ai-hulud-blob", "ai-hulud-script", "ai-hulud-host", "ai-hulud-cache", "ai-hulud-runtime",
   "testmetest-exact-version", "testmetest-gyp-loader-review", "testmetest-persistence-review",
   "agent-framework-exact-version", "agent-framework-wheel-hash",
   "token-monitor-artifact", "tensorlake-exact-version", "tensorlake-payload-hash",

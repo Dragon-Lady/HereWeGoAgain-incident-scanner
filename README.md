@@ -1,5 +1,14 @@
 # Here We Go Again Incident Scanner
 
+## AI-Hulud review
+
+The default read-only scan checks the selected project. Add
+`--check-host` to check local cache directory metadata and the presence
+of the runtime environment variable. Values stay private. The scanner
+does not run the project or change credentials.
+
+See [detection limits and response guidance](docs/advisory.md#ai-hulud).
+
 November 24: the default scan checks npm manifests and lockfiles for the exact
 `raiden-baileys` package. OpenSSF reports silent WhatsApp newsletter subscriptions
 on connection. See the [package advisory](https://osv.dev/vulnerability/MAL-2026-19108).
@@ -697,3 +706,16 @@ New destination refs have no base policy and receive no exceptions.
 Verify outgoing ranges and built packages with the reviewed candidate scanner
 before upgrading. Package scans must select this reviewed repository policy
 explicitly. Do not disable verification to get a fixture through the hook.
+
+### PyGhost checks
+
+Scans cover the 13 listed Python releases, 12 published source archive
+checksums, and Python administrator or hosting hook markers. Checks read
+metadata and small local files without installing packages or importing
+build backends. The archive check hashes raw .tar.gz, .tgz and .body files
+within the 2 MiB inspection limit. A package reference or a cached file
+alone does not establish execution. If a build ran, isolate the host and
+review reachable credentials and bot access from a trusted system.
+
+Sources include [OX Security's investigation](https://www.ox.security/blog/pyghost-malicious-pypi-packages-backdoor-pyhost-cloud-for-a-telegram-bot-pushing-illegal-content/)
+and [OSV MAL-2026-22006](https://osv.dev/vulnerability/MAL-2026-22006).

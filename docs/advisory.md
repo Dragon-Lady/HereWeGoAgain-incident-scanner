@@ -694,3 +694,30 @@ separate private verification read the two independently hashed source files
 as data and confirmed detection without execution, network calls or changes
 to fixture bytes, size, inode, mode or modification time. Those payload files
 are not distributed with this tool.
+
+## AI-Hulud
+
+Use the installed CLI from a trusted location. Pass the target directory
+and optionally add `--json` and `--check-host`. Without the latter, the
+scanner stays inside the selected target. A cache inside that target is
+still a project finding. Host checks inspect only the current user's cache
+directory metadata and the process variable's presence.
+
+The [AIR research appendix](https://www.air.security/blog-posts/ai-hulud)
+publishes five Git blob IDs. Comparisons include the Git object header
+and original file bytes. A match identifies content. A workflow using
+the reported Action, a package script invoking the loader or a configured
+startup instruction warrants a stop and review. These findings do not
+prove execution or an armed token monitor.
+
+The scanner recognizes common YAML steps, JSON settings with comments,
+folder-open tasks, session hooks and always-applied editor rules.
+It does not resolve YAML aliases, generated commands or shell expansions.
+Linked candidates, changed files, unreadable content and inputs over the
+10 MiB campaign inspection budget require separate review. A critical
+finding or sequence-sensitive stop takes priority over incomplete coverage.
+
+Preserve the original evidence. If execution was possible, contain the
+device and have incident response assess token monitoring before any
+credential changes. Follow any separate sequence-sensitive instructions
+first. Never run a suspected project as a test.
