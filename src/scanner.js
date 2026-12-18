@@ -1,3 +1,5 @@
+require("./runtime").assertSafeRuntime();
+
 const aiHulud = require("./ai-hulud");
 const fs = require("fs");
 const raiden = require("./raiden");
