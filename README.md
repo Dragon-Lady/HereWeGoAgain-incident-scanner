@@ -1,5 +1,13 @@
 # Here We Go Again Incident Scanner
 
+## Node.js runtime safety
+
+Use Node.js 22.23.5+, 24.22.3+, or 26.15.1+ within those supported major versions.
+Before scanning, the tool refuses Node.js 26 releases below 26.15.1 and
+prerelease builds of Node.js 26 and 27. Check with `node --version`.
+If the scan is refused, update Node.js and run it again. Updating the
+scanner alone cannot fix the [JSON parser vulnerability](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability).
+
 ## AI-Hulud review
 
 The default read-only scan checks the selected project. Add
@@ -51,7 +59,6 @@ tarball URLs.
 
 ## Run From Source
 
-Requires Node.js 22.23.5+, 24.22.3+, or 26.13.1+ on the respective supported lines.
 
 ```sh
 git clone https://github.com/Dragon-Lady/HereWeGoAgain-incident-scanner
