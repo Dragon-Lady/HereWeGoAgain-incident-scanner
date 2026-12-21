@@ -1,5 +1,27 @@
 # Advisory Summary
 
+## Fork build review
+
+The [December 2026 incident](https://www.stepsecurity.io/blog/massimotest2028-pull-request-ci-attack)
+involved code supplied through unmerged pull requests. Review any matching
+revision alongside the workflow, preview permissions and artifact visibility.
+If it ran with secrets, involve incident response. Preserve the original
+evidence and avoid opening suspect artifacts on a working machine.
+
+The scanner distinguishes three reported script basenames from configured
+npm scripts, an in-tree Python backend and Vercel or Netlify commands.
+Generic preview helper names require command context. Environment access,
+encryption and a public relay together in JavaScript also merit review.
+These patterns can occur in legitimate software. No finding proves execution.
+
+The named eval artifact, with or without its ZIP suffix, is checked against
+the full reported SHA-256 without extraction. A name match with different
+bytes has lower confidence. Renamed archives, other workflows, dynamic
+commands and remote CI history need separate review. The extra TOML and
+artifact checks use the existing 2 MiB limit. Unreadable or oversized
+candidates produce incomplete coverage. This check never triggers the
+sequence-sensitive response on its own and makes no changes.
+
 ## PyPI agent-framework — 2026-11-17
 
 Upwind Security identified two credential-stealing PyPI wheels for `agent-framework`,

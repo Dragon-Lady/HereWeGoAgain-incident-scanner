@@ -1,4 +1,5 @@
 require("./runtime").assertSafeRuntime();
+const forkBuild = require("./fork-build");
 
 const aiHulud = require("./ai-hulud");
 const fs = require("fs");
@@ -41,7 +42,7 @@ const LANGFLOW_PYTHON_REPL_FIXED = "1.9.4";
 const LIVEWIRE_AFFECTED_MIN = "3.0.0";
 const LIVEWIRE_FIXED = "3.6.4";
 const RECOVERY_GUIDANCE_URL = "https://github.com/Dragon-Lady/HereWeGoAgain-incident-scanner/blob/main/docs/recovery-playbook.md";
-const COVERAGE_FINDING_TYPES = new Set(["ai-hulud-incomplete", "october23-coverage-incomplete", "tensorlake-coverage-incomplete", "advisory-data-fallback", "target-unreadable", "directory-unreadable", "read-error", "parse-error", "large-lockfile-skipped"]);
+const COVERAGE_FINDING_TYPES = new Set(["fork-build-incomplete", "ai-hulud-incomplete", "october23-coverage-incomplete", "tensorlake-coverage-incomplete", "advisory-data-fallback", "target-unreadable", "directory-unreadable", "read-error", "parse-error", "large-lockfile-skipped"]);
 const TOKEN_MONITOR_MARKER = ["gh-token", "monitor"].join("-");
 const WPP_PACKAGES = new Set(["@wppconnect-team/wppconnect", "@wppconnect/server"]);
 const WPP_GUIDANCE = "WPPConnect: do not import the package or start the server. The reported payload runs on import/start, so --ignore-scripts does not prevent it. Preserve evidence and seek incident-response help; a metadata match does not prove execution or theft. Follow any separately detected sequence-sensitive persistence guidance first. If it ran, contain the environment and revoke exposed credentials and WhatsApp sessions from a trusted device. No wiper behavior is inferred from this package match.";
@@ -135,6 +136,7 @@ function scanTarget(targetPath, options = {}) {
   walk(root, (filePath, dirent) => {
     seen.files += 1;
     const base = dirent.name;
+    findings.push(...forkBuild.inspectFile(filePath, root));
     const campaign = aiHulud.inspectFile(filePath, root);
     findings.push(...campaign);
     findings.push(...tensorlake.inspectFile(filePath));
@@ -279,7 +281,9 @@ function walk(root, onFile, findings) {
 
     for (const entry of entries) {
       const fullPath = path.join(current, entry.name);
-      if (entry.isSymbolicLink() && (aiHulud.candidate(fullPath.replace(/\\/g, "/")) ||
+      if (entry.isSymbolicLink() && forkBuild.candidate(entry.name)) {
+        findings.push(forkBuild.incomplete(fullPath));
+      } else if (entry.isSymbolicLink() && (aiHulud.candidate(fullPath.replace(/\\/g, "/")) ||
           [".github", "workflows", ".claude", ".gemini", ".cursor", "rules", ".vscode"].includes(entry.name))) {
         findings.push(aiHulud.incomplete(fullPath));
       } else if (entry.isDirectory()) {
@@ -322,6 +326,7 @@ function scanPackageJson(filePath, advisory, findings) {
     return;
   }
 
+  findings.push(...forkBuild.manifest(filePath, manifest));
   if (raiden.manifestReferences(manifest)) findings.push(raiden.finding(filePath));
   scanManifestText(filePath, rawText, advisory, findings);
 
@@ -961,6 +966,7 @@ function scanJavaScriptSourceFile(filePath, advisory, findings) {
     return;
   }
 
+  findings.push(...forkBuild.sourceText(filePath, text));
   scanIndicatorStrings(filePath, text, advisory, findings, "JavaScript source file");
   scanMiasmaSecondStageShape(filePath, text, findings);
   scanShaiHuludSshPropagationShape(filePath, text, findings);

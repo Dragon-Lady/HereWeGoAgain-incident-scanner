@@ -374,4 +374,4 @@ function discover(root, options={}) {
   if (discoveryIncomplete) findings.push(incomplete(root));
   return {files,findings};
 }
-module.exports={readBytes,inspectFile,entryBudget,discover,safeRemovalGuidance,npmMatches,pythonMatch,SOURCES,ORDER};
+module.exports={tomlParts,tomlPair,tomlString,readBytes,inspectFile,entryBudget,discover,safeRemovalGuidance,npmMatches,pythonMatch,SOURCES,ORDER};

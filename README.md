@@ -1,5 +1,11 @@
 # Here We Go Again Incident Scanner
 
+## Fork pull request builds
+
+Version 0.1.11 checks local files for reported build helpers and artifact
+evidence. A name alone prompts review. See the [evidence and limitations](docs/advisory.md#fork-build-review).
+Use a trusted copy of this tool and inspect suspect projects without running them.
+
 ## Node.js runtime safety
 
 Use Node.js 22.23.5+, 24.22.3+, or 26.15.1+ within those supported major versions.
