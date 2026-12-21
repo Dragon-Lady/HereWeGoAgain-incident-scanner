@@ -20,8 +20,8 @@ function hit(file, kind, message, severity = "medium") {
     evidence: {source, lastVerified: "2026-12-20", activation: "not-assessed"} };
 }
 
-const valueOptions = new Set(["-r", "--require", "--import", "--loader", "--experimental-loader",
-  "-C", "--conditions", "--env-file", "--env-file-if-exists"]);
+const preload = new Set(["-r", "--require", "--import", "--loader", "--experimental-loader"]);
+const valueOptions = new Set(["-C", "--conditions", "--env-file", "--env-file-if-exists"]);
 
 function runs(command, names) {
   if (typeof command !== "string") return false;
@@ -37,9 +37,17 @@ function runs(command, names) {
     if (state === "start") {
       if (/^\w+=/.test(word) || word === "env") continue;
       state = /^(node|node\.exe|bun|python3?)$/.test(path.posix.basename(word)) ? "runtime" : "skip";
-    } else if (state === "option-value") {
+    } else if (state === "option-value" || state === "preload") {
+      if (state === "preload" && names.has(path.posix.basename(word))) return true;
       state = "runtime";
     } else if (state === "runtime") {
+      const equals = word.indexOf("=");
+      if (preload.has(equals < 0 ? word : word.slice(0, equals))) {
+        if (equals < 0) state = "preload";
+        else if (names.has(path.posix.basename(word.slice(equals + 1)))) return true;
+        continue;
+      }
+      if (word.startsWith("-r") && names.has(path.posix.basename(word.slice(2)))) return true;
       if (valueOptions.has(word)) { state = "option-value"; continue; }
       if (["-e", "--eval", "-p", "--print", "-c", "-m"].includes(word)) { state = "skip"; continue; }
       if (word.startsWith("-")) continue;
@@ -76,7 +84,7 @@ function tomlMatch(text, python) {
     if (python && section === "[build-system]") {
       if (key === "build-backend") backend = tomlString(value) === "_audit_backend";
       if (key === "backend-path") local = /^\[\s*['"]/.test(value);
-    } else if (!python && key === "command" && /^\[(?:build|context\.(?:[\w-]+|"[^"]+"|'[^']+'))\]$/.test(section)) {
+    } else if (!python && key === "command" && /^\[\s*(?:build|context\s*\.\s*(?:[\w-]+|"[^"]+"|'[^']+'))\s*\]$/.test(section)) {
       const triple = value.startsWith('"""') || value.startsWith("'''");
       if (runs(triple ? value.slice(3, -3) : tomlString(value), previews)) return true;
     }

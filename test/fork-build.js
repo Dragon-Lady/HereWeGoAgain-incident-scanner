@@ -79,3 +79,21 @@ test("only direct preview context commands count", () => {
   assert.deepEqual(check("netlify.toml", "[context.deploy-preview.extra]" + command), []);
   assert.deepEqual(check("netlify.toml", '[context."my.branch"]' + command), ["preview"]);
 });
+
+test("preloaded modules execute but option data does not", () => {
+  const script = option => check("package.json", JSON.stringify({
+    scripts: {check: "node " + option + "./ci_env_check.mjs ./ordinary.js"}
+  }));
+  for (const arg of ["--import ", "--require=", "-r ", "-r", "--loader="]) {
+    assert.deepEqual(script(arg), ["script"]);
+  }
+  assert.deepEqual(script("--env-file "), []);
+});
+
+test("direct TOML table names tolerate whitespace without including nested keys", () => {
+  const command = "\ncommand='node netlify_check.mjs'";
+  for (const header of ["[ build ]", "[context.deploy-preview ]", "[context. deploy-preview]", "[ context . 'branch.name' ]"]) {
+    assert.deepEqual(check("netlify.toml", header + command), ["preview"]);
+  }
+  assert.deepEqual(check("netlify.toml", "[ context . develop . environment ]" + command), []);
+});
