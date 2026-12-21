@@ -20,8 +20,12 @@ function hit(file, kind, message, severity = "medium") {
     evidence: {source, lastVerified: "2026-12-20", activation: "not-assessed"} };
 }
 
+const valueOptions = new Set(["-r", "--require", "--import", "--loader", "--experimental-loader",
+  "-C", "--conditions", "--env-file", "--env-file-if-exists"]);
+
 function runs(command, names) {
   if (typeof command !== "string") return false;
+  command = command.replace(/'[^']*'|\\(?:\r?\n|.)/g, part => part.endsWith("\n") ? "" : part);
   // Track command position so an echo, comment or filename argument alone
   // cannot turn a script name into a build finding.
   let state = "start";
@@ -33,7 +37,11 @@ function runs(command, names) {
     if (state === "start") {
       if (/^\w+=/.test(word) || word === "env") continue;
       state = /^(node|node\.exe|bun|python3?)$/.test(path.posix.basename(word)) ? "runtime" : "skip";
+    } else if (state === "option-value") {
+      state = "runtime";
     } else if (state === "runtime") {
+      if (valueOptions.has(word)) { state = "option-value"; continue; }
+      if (["-e", "--eval", "-p", "--print", "-c", "-m"].includes(word)) { state = "skip"; continue; }
       if (word.startsWith("-")) continue;
       if (names.has(path.posix.basename(word))) return true;
       state = "skip";
@@ -68,7 +76,7 @@ function tomlMatch(text, python) {
     if (python && section === "[build-system]") {
       if (key === "build-backend") backend = tomlString(value) === "_audit_backend";
       if (key === "backend-path") local = /^\[\s*['"]/.test(value);
-    } else if (!python && key === "command" && /^\[(?:build|context\.[^\]]+)\]$/.test(section)) {
+    } else if (!python && key === "command" && /^\[(?:build|context\.(?:[\w-]+|"[^"]+"|'[^']+'))\]$/.test(section)) {
       const triple = value.startsWith('"""') || value.startsWith("'''");
       if (runs(triple ? value.slice(3, -3) : tomlString(value), previews)) return true;
     }

@@ -62,3 +62,20 @@ test("a relay or ordinary environment reference alone cannot match", () => {
   assert.deepEqual(check("other.mjs", "example." + markers), []);
   assert.deepEqual(check("other.mjs", "ntfy.sh process.env"), []);
 });
+
+test("consume runtime option values and join continued commands", () => {
+  const script = cmd => check("package.json", JSON.stringify({scripts: {check: cmd}}));
+  assert.deepEqual(script("node --require ./setup.js ./ci_env_check.mjs"), ["script"]);
+  assert.deepEqual(script("node -r setup --import other ./ci_env_check.mjs"), ["script"]);
+  assert.deepEqual(script("node --eval 'noop' ./ci_env_check.mjs"), []);
+  assert.deepEqual(script("node -r setup ./ordinary.js ./ci_env_check.mjs"), []);
+  assert.deepEqual(script("node \\\n ./ci_env_check.mjs"), ["script"]);
+  assert.deepEqual(script("node \n ./ci_env_check.mjs"), []);
+});
+
+test("only direct preview context commands count", () => {
+  const command = "\ncommand='node netlify_check.mjs'";
+  assert.deepEqual(check("netlify.toml", "[context.deploy-preview.environment]" + command), []);
+  assert.deepEqual(check("netlify.toml", "[context.deploy-preview.extra]" + command), []);
+  assert.deepEqual(check("netlify.toml", '[context."my.branch"]' + command), ["preview"]);
+});
